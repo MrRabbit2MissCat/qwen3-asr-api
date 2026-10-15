@@ -1,0 +1,15 @@
+{
+  "language": "French",
+  "text": "Donc actuellement vous êtes chez Neoliane, c'est ça, si j'ai bien compris.",
+  "duration": 3.465,
+  "elapsed_sec": 0.909,
+  "worker": "4030f74d6fbe",
+  "timestamp_level": "chunk",
+  "timestamps": [
+    {
+      "text": "Donc actuellement vous êtes chez Neoliane, c'est ça, si j'ai bien compris.",
+      "start": 0.614,
+      "end": 3.465
+    }
+  ]
+}

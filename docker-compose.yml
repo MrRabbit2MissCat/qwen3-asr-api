@@ -1,0 +1,57 @@
+# 一键启动：docker compose up -d --build
+# 一键停止：docker compose down
+# 多卡扩容：docker compose up -d --build --scale asr-worker=2
+# 单卡请保持 1 个副本。Nginx 用 least_conn 把请求交给当前连接最少的 Worker。
+
+name: qwen3-asr-api
+
+services:
+  asr-worker:
+    image: qwen3-asr-api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      QWEN_ASR_MODEL: /root/Qwen3-ASR-1.7B
+      QWEN_FORCED_ALIGNER: /root/Qwen3-ForcedAligner-0.6B
+      ASR_MAX_CONCURRENCY: "1"
+      ASR_CHUNK_SEC: "60"
+      INFO_XLSX: /output/info.xlsx
+    volumes:
+      - ./output:/output
+    shm_size: "4gb"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - asrnet
+
+  nginx:
+    image: qwen3-asr-api-nginx:latest
+    build: ./nginx
+    ports:
+      - "${ASR_HTTP_PORT:-8080}:80"
+    environment:
+      ASR_UPSTREAM_SERVICE: asr-worker
+      ASR_UPSTREAM_PORT: "8000"
+    depends_on:
+      asr-worker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - asrnet
+
+networks:
+  asrnet:
+    driver: bridge
